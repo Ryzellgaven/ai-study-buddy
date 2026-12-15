@@ -8,7 +8,7 @@ on:
       server_url:
         description: Public website URL
         required: true
-        default: https://ai-study-buddy.vercel.app
+        default: https://ai-study-buddy-v1-lyart.vercel.app
 
 permissions:
   contents: write
@@ -32,7 +32,7 @@ jobs:
       - run: npm ci
       - run: npx cap sync android
         env:
-          CAPACITOR_SERVER_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.server_url || 'https://ai-study-buddy.vercel.app' }}
+          CAPACITOR_SERVER_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.server_url || 'https://ai-study-buddy-v1-lyart.vercel.app' }}
       - run: ./gradlew assembleDebug
         working-directory: android
 

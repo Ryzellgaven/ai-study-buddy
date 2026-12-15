@@ -1,7 +1,8 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const capacitorUrl =
-  process.env.CAPACITOR_SERVER_URL || "https://ai-study-buddy.vercel.app";
+  process.env.CAPACITOR_SERVER_URL ||
+  "https://ai-study-buddy-v1-lyart.vercel.app";
 
 const config: CapacitorConfig = {
   appId: "com.ryzellgaven.aistudybuddy",
