@@ -5,6 +5,11 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "AI Study Buddy",
   description: "Your personal AI-powered learning companion.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "AI Study Buddy",
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

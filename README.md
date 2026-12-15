@@ -49,3 +49,19 @@ Supabase Auth handles password hashing. The password is never returned or commit
 5. Deploy and test authentication and `/api/process`.
 
 External account authorization and production deployment require access to the owner's GitHub, Supabase, Vercel, and AI accounts.
+
+## Android APK
+
+The Android app opens the deployed website inside a native WebView, so the hosted website must contain the production environment variables and be available over HTTPS.
+
+Build an APK locally after the website is deployed:
+
+```bash
+set CAPACITOR_SERVER_URL=https://YOUR-DOMAIN
+npm run android:add
+npm run android:apk
+```
+
+The debug APK is generated at `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+Publishing a GitHub release runs `.github/workflows/android-apk.yml` and attaches the APK to that release. The workflow can also be started manually from GitHub Actions.
