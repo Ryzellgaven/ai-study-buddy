@@ -1,0 +1,23 @@
+@import "tailwindcss";
+:root { --navy:#102a43; --blue:#3b82f6; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:#f7f9fc; color:#182433; font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+button,input,textarea,select { font:inherit; }
+.dark body { background:#0b1220; color:#e8eef7; }
+.dark .surface { background:#111827; border-color:#243248; }
+.dark .surface-soft { background:#172033; }
+.dark .text-muted { color:#93a4bb; }
+.surface { background:#fff; border:1px solid #e8edf4; }
+.surface-soft { background:#f8fafc; }
+.text-muted { color:#64748b; }
+.scrollbar-hide::-webkit-scrollbar { display:none; }
+.glass-panel { background:rgba(255,255,255,.86); border:1px solid rgba(255,255,255,.75); box-shadow:0 24px 70px rgba(31,78,121,.12); backdrop-filter:blur(18px); }
+.futuristic-orb { position:absolute; width:18rem; height:18rem; border-radius:9999px; background:radial-gradient(circle at 30% 30%,rgba(59,130,246,.28),rgba(124,58,237,.12) 48%,transparent 72%); filter:blur(2px); pointer-events:none; }
+.stat-card,.quick-action,.document-row,.streak-card { transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease; }
+.stat-card:hover,.document-row:hover,.streak-card:hover { transform:translateY(-3px); box-shadow:0 16px 35px rgba(31,78,121,.09); border-color:#cbdcff; }
+.quick-action { border:1px solid #e8edf4; background:#fff; color:#64748b; }
+.quick-action:hover { transform:translateY(-4px); border-color:#93c5fd; box-shadow:0 14px 28px rgba(59,130,246,.12); color:#2563eb; }
+.quick-primary { border:0; background:linear-gradient(135deg,#2563eb,#7c3aed); color:#fff; box-shadow:0 12px 28px rgba(37,99,235,.22); }
+.dark .glass-panel { background:rgba(17,24,39,.88); border-color:#243248; }
+.dark .quick-action { background:#111827; border-color:#243248; color:#b6c2d3; }

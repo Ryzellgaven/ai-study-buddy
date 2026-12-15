@@ -1,0 +1,11 @@
+"use client";
+
+import { useState } from "react";
+import { ArrowLeft, ArrowRight, RotateCcw, Shuffle } from "lucide-react";
+
+const cards=[["What is a cell?","The basic structural and functional unit of living organisms."],["What does mitochondria do?","Produces ATP through cellular respiration."],["What is photosynthesis?","The process plants use to convert light energy into chemical energy."],["What is DNA?","A molecule carrying genetic instructions for development and function."]];
+export default function FlashcardsPage(){
+ const [i,setI]=useState(0);const [flipped,setFlipped]=useState(false);const [order,setOrder]=useState([0,1,2,3]);
+ const next=(n:number)=>{setI((n+order.length)%order.length);setFlipped(false)};
+ return <div className="p-5 md:p-8"><header className="flex items-center justify-between"><div><h1 className="text-2xl font-bold text-[#102a43]">Flashcards</h1><p className="mt-1 text-sm text-slate-500">Review and master key concepts.</p></div><button onClick={()=>setOrder(o=>[...o].sort(()=>Math.random()-0.5))} className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm"><Shuffle size={16}/>Shuffle</button></header><div className="mx-auto mt-16 max-w-xl"><p className="mb-3 text-center text-sm font-semibold text-slate-500">Card {i+1} of {order.length}</p><button onClick={()=>setFlipped(!flipped)} className="surface flex aspect-[4/2.3] w-full flex-col items-center justify-center rounded-3xl p-8 text-center shadow-lg transition-transform"><p className="text-xs font-bold uppercase tracking-widest text-blue-600">{flipped?"Answer":"Front"}</p><p className="mt-5 text-xl font-bold text-[#102a43]">{cards[order[i]][flipped?1:0]}</p></button><div className="mt-6 flex items-center justify-between"><button onClick={()=>next(i-1)} className="grid h-11 w-11 place-items-center rounded-xl border border-slate-200"><ArrowLeft size={18}/></button><button onClick={()=>setFlipped(false)} className="flex h-11 items-center gap-2 rounded-xl px-4 text-sm text-slate-500"><RotateCcw size={16}/>Flip back</button><button onClick={()=>next(i+1)} className="grid h-11 w-11 place-items-center rounded-xl bg-[#102a43] text-white"><ArrowRight size={18}/></button></div></div></div>;
+}
