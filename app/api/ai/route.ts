@@ -32,6 +32,10 @@ User question: ${prompt}`;
     const result = await generateAI({ prompt, system, temperature: task === "chat" ? 0.6 : 0.3 });
     return NextResponse.json({ text: result.text, provider: result.provider });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "AI request failed." }, { status: 502 });
+    const message = error instanceof Error ? error.message : "AI request failed.";
+    const userMessage = /temporarily unavailable|503|UNAVAILABLE|high demand/i.test(message)
+      ? "The AI provider is temporarily busy. Please wait a moment and try again."
+      : message;
+    return NextResponse.json({ error: userMessage }, { status: 502 });
   }
 }
