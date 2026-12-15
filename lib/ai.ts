@@ -6,10 +6,10 @@ export async function generateAI({ prompt, system, temperature = 0.3 }: AiPrompt
   if (process.env.GEMINI_API_KEY) {
     const configuredModel = process.env.GEMINI_MODEL;
     const models = [...new Set([
+      "gemini-flash-lite-latest",
       configuredModel,
-      "gemini-2.5-flash-lite",
-      "gemini-2.0-flash",
-      "gemini-2.5-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.5-flash",
     ].filter((model): model is string => Boolean(model)))];
     for (const model of models) {
       try {
