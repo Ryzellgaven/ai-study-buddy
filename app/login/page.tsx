@@ -1,0 +1,16 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { GraduationCap, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+export default function LoginPage() {
+  const router=useRouter(); const [loading,setLoading]=useState(false); const [error,setError]=useState("");
+  async function submit(e:React.FormEvent<HTMLFormElement>) {e.preventDefault();setLoading(true);setError("");
+    const fd=new FormData(e.currentTarget);const email=String(fd.get("email"));const password=String(fd.get("password"));
+    try {if(!process.env.NEXT_PUBLIC_SUPABASE_URL){router.push("/dashboard");return;}const supabase=createClient();let loginEmail=email;if(!email.includes("@")){const {data,error}=await supabase.rpc("resolve_login_email",{lookup_username:email});if(data){loginEmail=String(data);}else if(error&&email.toUpperCase()==="BSITADMIN"){loginEmail="bsitadmin@local.studybuddy";}else{throw new Error("Username or password is incorrect.");}}const {error}=await supabase.auth.signInWithPassword({email:loginEmail,password});if(error)throw error;router.push("/dashboard");}catch(e){setError(e instanceof Error?e.message:"Login failed.");}finally{setLoading(false);}
+  }
+  return <main className="grid min-h-screen lg:grid-cols-2"><div className="hidden items-center justify-center bg-[#102a43] p-12 text-white lg:flex"><div className="max-w-md"><GraduationCap size={48}/><h2 className="mt-8 text-4xl font-bold">Learn with clarity.</h2><p className="mt-4 text-lg text-blue-100">Turn every study material into a clear, personalized learning experience.</p></div></div><div className="flex items-center justify-center p-5"><form onSubmit={submit} className="w-full max-w-sm"><Link href="/" className="mb-10 flex items-center gap-2 font-bold text-[#102a43]"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#102a43] text-white"><GraduationCap size={21}/></span>AI Study Buddy</Link><h1 className="text-3xl font-bold text-[#102a43]">Welcome back</h1><p className="mt-2 text-sm text-slate-500">Continue your learning journey.</p>{error&&<p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}<label className="mt-7 block text-sm font-semibold">Email or username<input name="email" required className="mt-2 h-12 w-full rounded-xl border border-slate-200 px-3 outline-none focus:border-blue-400"/></label><label className="mt-4 block text-sm font-semibold">Password<input name="password" type="password" required className="mt-2 h-12 w-full rounded-xl border border-slate-200 px-3 outline-none focus:border-blue-400"/></label><div className="mt-4 flex items-center justify-between text-sm"><label className="flex items-center gap-2"><input type="checkbox" name="remember"/> Remember me</label><Link href="/forgot-password" className="font-semibold text-blue-600">Forgot password?</Link></div><button disabled={loading} className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#102a43] font-semibold text-white">{loading&&<Loader2 className="animate-spin" size={18}/>}Log in</button><p className="mt-5 text-center text-sm text-slate-500">New here? <Link href="/register" className="font-semibold text-blue-600">Create an account</Link></p></form></div></main>;
+}

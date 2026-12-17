@@ -1,0 +1,10 @@
+{
+  "name": "AI Study Buddy",
+  "short_name": "Study Buddy",
+  "description": "Your personal AI-powered learning companion.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f172a"
+  ,"icons":[]
+}
