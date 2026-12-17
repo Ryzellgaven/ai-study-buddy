@@ -28,14 +28,23 @@ export async function POST(request: NextRequest) {
     if (!fullName) return NextResponse.json({ error: "Full name is required." }, { status: 400 });
     if (!username) return NextResponse.json({ error: "Username is required." }, { status: 400 });
 
+    const { data: existingProfile } = await supabase
+      .from("profiles")
+      .select("avatar_url")
+      .eq("id", user.id)
+      .maybeSingle();
+
     const { data: saved, error: profileError } = await supabase
       .from("profiles")
       .upsert({
         id: user.id,
         full_name: fullName,
         username,
+        course,
+        year_level: yearLevel,
+        avatar_url: existingProfile?.avatar_url || null,
       }, { onConflict: "id" })
-      .select("id,full_name,username")
+      .select("id,full_name,username,course,year_level,avatar_url")
       .maybeSingle();
 
     if (profileError) {
@@ -43,15 +52,6 @@ export async function POST(request: NextRequest) {
     }
     if (!saved) {
       return NextResponse.json({ error: "The profile row could not be saved or verified." }, { status: 500 });
-    }
-
-    const { error: optionalError } = await supabase
-      .from("profiles")
-      .update({ course, year_level: yearLevel })
-      .eq("id", user.id);
-
-    if (optionalError && !/course|year_level|column does not exist/i.test(optionalError.message)) {
-      return NextResponse.json({ error: `Course/year save failed: ${optionalError.message}` }, { status: 500 });
     }
 
     const { error: metadataError } = await supabase.auth.admin.updateUserById(user.id, {
@@ -74,6 +74,7 @@ export async function POST(request: NextRequest) {
         username: saved.username,
         course,
         yearLevel,
+        avatarUrl: saved.avatar_url,
       },
     });
   } catch (error) {
