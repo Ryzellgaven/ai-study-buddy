@@ -32,29 +32,32 @@ export default function ProfilePage() {
       const supabase=createClient();
       const {data:{user}}=await supabase.auth.getUser();
       if(!user)throw new Error("Please log in again.");
-      const {data:{session}}=await supabase.auth.getSession();
-      if(!session)throw new Error("Please log in again.");
-      const response=await fetch("/api/profile",{
-        method:"POST",
-        headers:{
-          "Content-Type":"application/json",
-          Authorization:`Bearer ${session.access_token}`,
-        },
-        body:JSON.stringify({
-          fullName:nextName,
-          username:nextUsername,
-          course,
-          yearLevel:year,
-        }),
-      });
-      const result=await response.json().catch(()=>({error:"The server returned an invalid response."}));
-      if(!response.ok)throw new Error(result.error||"Could not save profile.");
-      setFullName(result.profile.fullName);
-      setUsername(result.profile.username);
+      const {data:saved,error}=await supabase.from("profiles").upsert({
+        id:user.id,
+        full_name:nextName,
+        username:nextUsername,
+        course,
+        year_level:year,
+        avatar_url:avatar||null,
+      },{onConflict:"id"}).select("full_name,username,course,year_level,avatar_url").maybeSingle();
+      if(error)throw error;
+      if(!saved)throw new Error("The profile could not be saved or verified.");
+      const {error:metadataError}=await supabase.auth.updateUser({data:{
+        full_name:saved.full_name,
+        username:saved.username,
+        course:saved.course,
+        year_level:saved.year_level,
+        avatar_url:saved.avatar_url,
+      }});
+      if(metadataError)throw metadataError;
+      setFullName(saved.full_name||nextName);
+      setUsername(saved.username||nextUsername);
       setCourse(course);
       setYear(year);
+      if(saved.avatar_url)setAvatar(saved.avatar_url);
       window.dispatchEvent(new CustomEvent("profile-updated",{detail:{
-        fullName:result.profile.fullName,
+        fullName:saved.full_name,
+        avatarUrl:saved.avatar_url||"",
       }}));
       toast.success("Profile saved");
     }catch(error){

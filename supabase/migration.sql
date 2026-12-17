@@ -61,6 +61,8 @@ create or replace function public.is_admin() returns boolean language sql securi
 $$;
 
 create policy "Users read own profile" on public.profiles for select using (id = auth.uid() or public.is_admin());
+drop policy if exists "Users insert own profile" on public.profiles;
+create policy "Users insert own profile" on public.profiles for insert with check (id = auth.uid());
 create policy "Users update own profile" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
 create policy "Own documents" on public.documents for all using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid());
 create policy "Own summaries" on public.summaries for all using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid());
