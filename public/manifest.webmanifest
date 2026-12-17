@@ -1,6 +1,6 @@
 {
-  "name": "AI Study Buddy",
-  "short_name": "Study Buddy",
+  "name": "AI Study Buddy App",
+  "short_name": "AI Study Buddy",
   "description": "Your personal AI-powered learning companion.",
   "start_url": "/",
   "display": "standalone",

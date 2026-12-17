@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">AI Study Buddy</string>
-    <string name="title_activity_main">AI Study Buddy</string>
+    <string name="app_name">AI Study Buddy App</string>
+    <string name="title_activity_main">AI Study Buddy App</string>
     <string name="package_name">com.ryzellgaven.aistudybuddy</string>
     <string name="custom_url_scheme">com.ryzellgaven.aistudybuddy</string>
 </resources>

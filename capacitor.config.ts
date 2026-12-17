@@ -6,7 +6,7 @@ const capacitorUrl =
 
 const config: CapacitorConfig = {
   appId: "com.ryzellgaven.aistudybuddy",
-  appName: "AI Study Buddy",
+  appName: "AI Study Buddy App",
   webDir: "out",
   server: {
     url: capacitorUrl,
