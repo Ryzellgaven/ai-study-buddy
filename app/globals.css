@@ -46,6 +46,9 @@ button:disabled { cursor:not-allowed; }
 .dashboard-mobile { background:linear-gradient(180deg,rgba(239,246,255,.72),rgba(248,250,252,.96) 380px); }
 .dashboard-mobile .quick-action { background:rgba(255,255,255,.96); }
 .dashboard-mobile .quick-primary { background:linear-gradient(135deg,#2563eb,#7c3aed); color:#fff; }
+.dashboard-upload { color:#102a43 !important; }
+.dark .dashboard-upload { color:#102a43 !important; background:#fff !important; }
+.dark .dashboard-upload svg { color:#2563eb; }
 .dark .dashboard-mobile { background:linear-gradient(180deg,#0b1220,#111827 380px); }
 .dark .dashboard-stat { background:rgba(17,24,39,.94)!important; border-color:#243248!important; }
 .dark .dashboard-mobile .quick-action { background:#111827; }
