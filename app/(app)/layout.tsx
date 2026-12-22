@@ -3,18 +3,20 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Bot, BookOpen, ChevronLeft, FileText, GraduationCap, Home, Layers3, LogOut, Moon, Settings, User, ClipboardCheck, CalendarDays } from "lucide-react";
+import { BarChart3, Bot, BookOpen, ChevronLeft, FileText, GraduationCap, Home, Layers3, LogOut, Moon, Settings, User, ClipboardCheck, CalendarDays, Ellipsis } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 const desktop = [
   ["/dashboard","Home",Home],[ "/documents","My Documents",FileText],[ "/assistant","AI Assistant",Bot],[ "/quiz","Quiz",ClipboardCheck],[ "/flashcards","Flashcards",Layers3],[ "/reviewer","Study Reviewer",BookOpen],[ "/planner","Study Planner",CalendarDays],[ "/progress","Progress",BarChart3],[ "/profile","Profile",User],[ "/settings","Settings",Settings],
 ] as const;
-const mobile = [["/dashboard","Home",Home],[ "/documents","My Files",FileText],[ "/assistant","AI Assistant",Bot],[ "/quiz","Quiz",ClipboardCheck],[ "/profile","Profile",User]] as const;
+const mobile = [["/dashboard","Home",Home],[ "/documents","My Files",FileText],[ "/assistant","AI Assistant",Bot],[ "/quiz","Quiz",ClipboardCheck]] as const;
+const mobileMore = [["/flashcards","Flashcards",Layers3],[ "/reviewer","Study Reviewer",BookOpen],[ "/planner","Study Planner",CalendarDays],[ "/progress","Progress",BarChart3],[ "/profile","Profile",User],[ "/settings","Settings",Settings]] as const;
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed,setCollapsed] = useState(false);
+  const [mobileMoreOpen,setMobileMoreOpen] = useState(false);
   const [dark,setDark] = useState(false);
   const [profileName,setProfileName]=useState("Student"); const [avatar,setAvatar]=useState("");
   useEffect(()=>{
@@ -62,8 +64,23 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="border-t border-slate-100 p-3"><Link href="/profile" className="mb-2 flex items-center gap-3 rounded-xl px-2 py-2">{avatar?<img src={avatar} alt="" className="h-9 w-9 rounded-full object-cover"/>:<span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-violet-600 text-xs font-bold text-white">{profileName.charAt(0).toUpperCase()}</span>}{!collapsed&&<div className="min-w-0"><p className="truncate text-sm font-semibold text-[#102a43]">{profileName}</p><p className="text-xs text-slate-400">My account</p></div>}</Link><button onClick={toggleDark} className="flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm text-slate-600 transition hover:bg-slate-50"><Moon size={18}/>{!collapsed && "Dark mode"}</button><button onClick={logout} className="flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm text-slate-600 transition hover:bg-red-50 hover:text-red-600"><LogOut size={18}/>{!collapsed && "Sign out"}</button></div>
       </aside>
       <main className={`app-content min-h-screen transition-all md:pb-0 pb-[72px] ${collapsed ? "md:ml-[78px]" : "md:ml-[235px]"}`}>{children}</main>
+      {mobileMoreOpen && (
+        <div className="fixed inset-0 z-[55] md:hidden" onClick={() => setMobileMoreOpen(false)}>
+          <div className="absolute inset-0 bg-slate-950/20 backdrop-blur-[2px]" />
+          <div className="absolute bottom-[68px] left-3 right-3 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="grid grid-cols-2 gap-1">
+              {mobileMore.map(([href,label,Icon]) => (
+                <Link key={href} href={href} onClick={() => setMobileMoreOpen(false)} className={`flex min-h-14 items-center gap-3 rounded-xl px-3 text-sm font-semibold ${pathname===href?"bg-blue-50 text-blue-700":"text-slate-600"}`}>
+                  <Icon size={19} /><span>{label}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       <nav className="fixed bottom-0 left-0 right-0 z-50 grid h-[68px] grid-cols-5 border-t border-slate-200 bg-white px-1 pb-[env(safe-area-inset-bottom)] md:hidden">
         {mobile.map(([href,label,Icon]) => <Link key={href} href={href} className={`flex flex-col items-center justify-center gap-1 text-[10px] font-semibold ${pathname===href?"text-blue-600":"text-slate-500"}`}><Icon size={20}/><span>{label}</span></Link>)}
+        <button type="button" onClick={() => setMobileMoreOpen((open) => !open)} className={`flex flex-col items-center justify-center gap-1 text-[10px] font-semibold ${mobileMoreOpen?"text-blue-600":"text-slate-500"}`} aria-expanded={mobileMoreOpen} aria-label="More navigation"><Ellipsis size={20}/><span>More</span></button>
       </nav>
     </div>
   );
