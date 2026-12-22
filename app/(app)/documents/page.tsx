@@ -87,13 +87,25 @@ export default function DocumentsPage() {
       return;
     }
     setBusy(true); setResult(null);
-    const form = new FormData(); form.append("file",file);
     try {
       if (!process.env.NEXT_PUBLIC_SUPABASE_URL) throw new Error("Supabase is not configured.");
       const supabase = createClient();
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Please log in again.");
-      const res=await fetch("/api/process",{method:"POST",body:form,headers:{Authorization:`Bearer ${session.access_token}`}});
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Please log in again.");
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const storagePath = `${user.id}/${crypto.randomUUID()}-${safeName}`;
+      const { error: uploadError } = await supabase.storage.from("documents").upload(storagePath, file, {
+        contentType: file.type || "application/octet-stream",
+        upsert: false,
+      });
+      if (uploadError) throw new Error(`File storage failed: ${uploadError.message}`);
+      const res=await fetch("/api/process",{
+        method:"POST",
+        body:JSON.stringify({ name:file.name, mime:file.type, size:file.size, storagePath }),
+        headers:{ Authorization:`Bearer ${session.access_token}`, "Content-Type":"application/json" },
+      });
       const contentType = res.headers.get("content-type") || "";
       let data: Record<string, unknown>;
       if (!contentType.includes("application/json")) {

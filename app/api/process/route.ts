@@ -8,26 +8,14 @@ export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
   try {
-    let form: FormData;
-    try {
-      form = await request.formData();
-    } catch {
-      return NextResponse.json({ error: "Invalid multipart upload request." }, { status: 400 });
-    }
-    const file = form.get("file");
-    if (!(file instanceof Blob) || typeof (file as File).name !== "string") {
-      return NextResponse.json({ error: "No file was provided." }, { status: 400 });
-    }
-    const uploadedFile = file as File;
-    if (uploadedFile.size > 25 * 1024 * 1024) return NextResponse.json({ error: "Files must be 25 MB or smaller." }, { status: 413 });
-    const allowed = /\.(pdf|docx|pptx|txt)$/i.test(uploadedFile.name);
-    if (!allowed) return NextResponse.json({ error: "Allowed formats: PDF, DOCX, PPTX, and TXT." }, { status: 415 });
-
     const authHeader = request.headers.get("authorization");
     if (!authHeader?.startsWith("Bearer ")) return NextResponse.json({ error: "Please log in again." }, { status: 401 });
     const token = authHeader.slice("Bearer ".length);
     const supabase = createServerClient();
     if (!supabase) return NextResponse.json({ error: "Supabase server configuration is missing." }, { status: 500 });
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !user) return NextResponse.json({ error: "Please log in again." }, { status: 401 });
+
     const { data: documentBucket } = await supabase.storage.getBucket("documents");
     if (!documentBucket) {
       const { error: bucketError } = await supabase.storage.createBucket("documents", { public: false });
@@ -35,45 +23,66 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: `Could not create document storage: ${bucketError.message}` }, { status: 500 });
       }
     }
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) return NextResponse.json({ error: "Please log in again." }, { status: 401 });
 
-    const buffer = Buffer.from(await uploadedFile.arrayBuffer());
-    const extracted = await extractDocument(buffer, uploadedFile.type, uploadedFile.name);
+    let name: string;
+    let mime: string;
+    let size: number;
+    let storagePath: string;
+    let buffer: Buffer;
+    const contentType = request.headers.get("content-type") || "";
 
-    const safeName = uploadedFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const storagePath = `${user.id}/${randomUUID()}-${safeName}`;
-    const { error: uploadError } = await supabase.storage.from("documents").upload(storagePath, buffer, {
-      contentType: uploadedFile.type || "application/octet-stream",
-      upsert: false,
-    });
-    if (uploadError) return NextResponse.json({ error: `File storage failed: ${uploadError.message}` }, { status: 500 });
-
-    const { data: documentRecord, error: documentError } = await supabase
-      .from("documents")
-      .insert({
-        user_id: user.id,
-        name: uploadedFile.name,
-        file_type: uploadedFile.type || uploadedFile.name.split(".").pop()?.toUpperCase() || "Document",
-        file_size: uploadedFile.size,
-        storage_path: storagePath,
-        extracted_text: extracted.text ? extracted.text.slice(0, 900000) : null,
-        status: extracted.text ? "processing" : "uploaded",
-        extraction_warning: extracted.warning || (extracted.text ? "" : "No text could be extracted."),
-      })
-      .select("id")
-      .single();
-    if (documentError || !documentRecord) {
-      await supabase.storage.from("documents").remove([storagePath]);
-      return NextResponse.json({ error: `Could not save document: ${documentError?.message || "Unknown database error"}` }, { status: 500 });
+    if (contentType.includes("application/json")) {
+      const body = await request.json();
+      name = String(body.name || "");
+      mime = String(body.mime || "");
+      size = Number(body.size || 0);
+      storagePath = String(body.storagePath || "");
+      if (!name || !storagePath || !storagePath.startsWith(`${user.id}/`) || size > 25 * 1024 * 1024) {
+        return NextResponse.json({ error: "Invalid stored document request." }, { status: 400 });
+      }
+      const { data: storedFile, error: downloadError } = await supabase.storage.from("documents").download(storagePath);
+      if (downloadError || !storedFile) return NextResponse.json({ error: `Could not read uploaded file: ${downloadError?.message || "Unknown storage error"}` }, { status: 500 });
+      buffer = Buffer.from(await storedFile.arrayBuffer());
+    } else {
+      let form: FormData;
+      try { form = await request.formData(); } catch { return NextResponse.json({ error: "Invalid multipart upload request." }, { status: 400 }); }
+      const file = form.get("file");
+      if (!(file instanceof Blob) || typeof (file as File).name !== "string") return NextResponse.json({ error: "No file was provided." }, { status: 400 });
+      const uploadedFile = file as File;
+      name = uploadedFile.name;
+      mime = uploadedFile.type;
+      size = uploadedFile.size;
+      if (size > 25 * 1024 * 1024) return NextResponse.json({ error: "Files must be 25 MB or smaller." }, { status: 413 });
+      const safeName = name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      storagePath = `${user.id}/${randomUUID()}-${safeName}`;
+      buffer = Buffer.from(await uploadedFile.arrayBuffer());
+      const { error: uploadError } = await supabase.storage.from("documents").upload(storagePath, buffer, {
+        contentType: mime || "application/octet-stream",
+        upsert: false,
+      });
+      if (uploadError) return NextResponse.json({ error: `File storage failed: ${uploadError.message}` }, { status: 500 });
     }
+
+    if (!/\.(pdf|docx|pptx|txt)$/i.test(name)) return NextResponse.json({ error: "Allowed formats: PDF, DOCX, PPTX, and TXT." }, { status: 415 });
+    const extracted = await extractDocument(buffer, mime, name);
+    const { data: documentRecord, error: documentError } = await supabase.from("documents").insert({
+      user_id: user.id,
+      name,
+      file_type: mime || name.split(".").pop()?.toUpperCase() || "Document",
+      file_size: size,
+      storage_path: storagePath,
+      extracted_text: extracted.text ? extracted.text.slice(0, 900000) : null,
+      status: extracted.text ? "processing" : "uploaded",
+      extraction_warning: extracted.warning || (extracted.text ? "" : "No text could be extracted."),
+    }).select("id").single();
+    if (documentError || !documentRecord) return NextResponse.json({ error: `Could not save document: ${documentError?.message || "Unknown database error"}` }, { status: 500 });
 
     let data: Record<string, unknown> | null = null;
     let aiProvider = "none";
     if (extracted.text) {
       const chunks: string[] = [];
-      const size = 12000;
-      for (let i = 0; i < extracted.text.length; i += size - 600) chunks.push(extracted.text.slice(i, i + size));
+      const chunkSize = 12000;
+      for (let i = 0; i < extracted.text.length; i += chunkSize - 600) chunks.push(extracted.text.slice(i, i + chunkSize));
       const source = chunks.join("\n\n<SECTION_BREAK>\n\n").slice(0, 48000);
       const prompt = `Analyze the following uploaded document. It may contain multiple sections. Produce valid JSON only with this exact structure:
 {"overview":"...","chapters":[{"title":"...","summary":"..."}],"keyConcepts":["..."],"terminologies":[{"term":"...","definition":"...","example":"..."}],"importantPoints":["..."],"finalReview":"...","simpleExplanation":"...","examReviewer":"..."}
@@ -82,31 +91,11 @@ Do not invent unsupported facts. If information is missing, say so. Document tex
         const ai = await generateAI({ prompt, system: "You are an educational document analyst. Preserve document order and return only valid JSON." });
         aiProvider = ai.provider;
         data = JSON.parse(ai.text.replace(/```json|```/gi, "").trim());
-      } catch {
-        data = null;
-      }
+      } catch { data = null; }
     }
-
-    await supabase.from("documents").update({
-      status: data ? "processed" : "uploaded",
-      extraction_warning: extracted.warning,
-    }).eq("id", documentRecord.id);
-    if (data) {
-      await supabase.from("summaries").insert({
-        document_id: documentRecord.id,
-        user_id: user.id,
-        content: data,
-      });
-    }
-    return NextResponse.json({
-      name: uploadedFile.name,
-      size: uploadedFile.size,
-      documentId: documentRecord.id,
-      warning: extracted.warning,
-      extractedLength: extracted.text.length,
-      provider: aiProvider,
-      data,
-    });
+    await supabase.from("documents").update({ status: data ? "processed" : "uploaded", extraction_warning: extracted.warning }).eq("id", documentRecord.id);
+    if (data) await supabase.from("summaries").insert({ document_id: documentRecord.id, user_id: user.id, content: data });
+    return NextResponse.json({ name, size, documentId: documentRecord.id, warning: extracted.warning, extractedLength: extracted.text.length, provider: aiProvider, data });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Document processing failed.";
     return NextResponse.json({ error: message }, { status: 500 });
