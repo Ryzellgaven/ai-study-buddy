@@ -32,31 +32,50 @@ export default function DocumentsPage() {
   const [result,setResult] = useState<any>(null);
   const [search,setSearch] = useState("");
   const [files,setFiles] = useState<DocumentRecord[]>([]);
+  const [userId,setUserId] = useState("");
+  const [hydrated,setHydrated] = useState(false);
 
   useEffect(() => {
     let active = true;
+    try {
+      const cached = JSON.parse(localStorage.getItem("ai-study-buddy-documents:last") || "[]") as DocumentRecord[];
+      if (Array.isArray(cached) && cached.length) setFiles(cached);
+    } catch {}
     (async () => {
       if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
-        if (active) setLoading(false);
+        if (active) { setLoading(false); setHydrated(true); }
         return;
       }
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        if (active) setLoading(false);
+        if (active) { setLoading(false); setHydrated(true); }
         return;
       }
+      if (active) setUserId(user.id);
+      try {
+        const userCache = JSON.parse(localStorage.getItem(`ai-study-buddy-documents:${user.id}`) || "[]") as DocumentRecord[];
+        if (active && Array.isArray(userCache) && userCache.length) setFiles(userCache);
+      } catch {}
       const { data, error } = await supabase
         .from("documents")
         .select("id,name,file_type,file_size,status,created_at")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false });
       if (error) toast.error(error.message);
-      if (active) setFiles(data || []);
-      if (active) setLoading(false);
+      else if (active) setFiles(data || []);
+      if (active) { setLoading(false); setHydrated(true); }
     })();
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem("ai-study-buddy-documents:last", JSON.stringify(files));
+      if (userId) localStorage.setItem(`ai-study-buddy-documents:${userId}`, JSON.stringify(files));
+    } catch {}
+  }, [files, hydrated, userId]);
 
   async function upload(file: File) {
     if (!/\.(pdf|docx|pptx|txt)$/i.test(file.name)) {
