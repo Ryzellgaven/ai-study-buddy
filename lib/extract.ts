@@ -1,10 +1,7 @@
-import mammoth from "mammoth";
-import JSZip from "jszip";
-import { PDFParse } from "pdf-parse";
-
 export async function extractDocument(buffer: Buffer, mime: string, name: string) {
   const lower = name.toLowerCase();
   if (mime === "application/pdf" || lower.endsWith(".pdf")) {
+    const { PDFParse } = await import("pdf-parse");
     const parser = new PDFParse({ data: new Uint8Array(buffer) });
     try {
       const result = await parser.getText();
@@ -14,10 +11,12 @@ export async function extractDocument(buffer: Buffer, mime: string, name: string
     }
   }
   if (lower.endsWith(".docx") || mime.includes("wordprocessingml")) {
+    const mammoth = (await import("mammoth")).default;
     const result = await mammoth.extractRawText({ buffer });
     return { text: result.value.trim(), warning: result.messages.map((m) => m.message).join("; ") };
   }
   if (lower.endsWith(".pptx") || mime.includes("presentation")) {
+    const { default: JSZip } = await import("jszip");
     const zip = await JSZip.loadAsync(buffer);
     const slides = Object.keys(zip.files).filter((p) => /^ppt\/slides\/slide\d+\.xml$/.test(p)).sort((a,b) => Number(a.match(/(\d+)/)?.[1]) - Number(b.match(/(\d+)/)?.[1]));
     const parts: string[] = [];
