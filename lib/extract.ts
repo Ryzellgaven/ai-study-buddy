@@ -1,6 +1,7 @@
 export async function extractDocument(buffer: Buffer, mime: string, name: string) {
   const lower = name.toLowerCase();
   if (mime === "application/pdf" || lower.endsWith(".pdf")) {
+    await import("pdf-parse/worker");
     const { PDFParse } = await import("pdf-parse");
     const parser = new PDFParse({ data: new Uint8Array(buffer) });
     try {
