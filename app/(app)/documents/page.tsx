@@ -94,16 +94,22 @@ export default function DocumentsPage() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Please log in again.");
       const res=await fetch("/api/process",{method:"POST",body:form,headers:{Authorization:`Bearer ${session.access_token}`}});
-      const data=await res.json().catch(()=>({error:"The server returned an invalid response."}));
-      if(!res.ok) throw new Error(data.error||"Processing failed.");
+      const contentType = res.headers.get("content-type") || "";
+      let data: Record<string, unknown>;
+      if (!contentType.includes("application/json")) {
+        const responseText = await res.text();
+        throw new Error(responseText.trim() || `The server returned an invalid response (${res.status}).`);
+      }
+      data = await res.json().catch(() => ({ error: "The server returned an invalid response." }));
+      if(!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Processing failed.");
       setResult(data);
       const { data: saved } = await supabase
         .from("documents")
         .select("id,name,file_type,file_size,status,created_at")
-        .eq("id", data.documentId)
+        .eq("id", data.documentId as string)
         .single();
       if (saved) setFiles(prev=>[saved,...prev.filter(item=>item.id!==saved.id)]);
-      toast.success(data.data ? "Document uploaded and analyzed successfully" : data.warning ? "Document uploaded; " + data.warning : "Document uploaded successfully");
+      toast.success(data.data ? "Document uploaded and analyzed successfully" : data.warning ? "Document uploaded; " + String(data.warning) : "Document uploaded successfully");
     } catch(e){toast.error(e instanceof Error?e.message:"Processing failed.");} finally {
       setBusy(false);
       if (input.current) input.current.value = "";
