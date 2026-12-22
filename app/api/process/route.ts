@@ -15,6 +15,9 @@ export async function POST(request: NextRequest) {
     const allowed = /\.(pdf|docx|pptx|txt)$/i.test(file.name);
     if (!allowed) return NextResponse.json({ error: "Allowed formats: PDF, DOCX, PPTX, and TXT." }, { status: 415 });
 
+    const authHeader = request.headers.get("authorization");
+    if (!authHeader?.startsWith("Bearer ")) return NextResponse.json({ error: "Please log in again." }, { status: 401 });
+    const token = authHeader.slice("Bearer ".length);
     const supabase = createServerClient();
     if (!supabase) return NextResponse.json({ error: "Supabase server configuration is missing." }, { status: 500 });
     const { data: documentBucket } = await supabase.storage.getBucket("documents");
@@ -24,9 +27,6 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: `Could not create document storage: ${bucketError.message}` }, { status: 500 });
       }
     }
-    const authHeader = request.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) return NextResponse.json({ error: "Please log in again." }, { status: 401 });
-    const token = authHeader.slice("Bearer ".length);
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     if (authError || !user) return NextResponse.json({ error: "Please log in again." }, { status: 401 });
 
@@ -107,11 +107,11 @@ Do not invent unsupported facts. If information is missing, say so. Document tex
 
 export async function DELETE(request: NextRequest) {
   try {
-    const supabase = createServerClient();
-    if (!supabase) return NextResponse.json({ error: "Supabase server configuration is missing." }, { status: 500 });
     const authHeader = request.headers.get("authorization");
     if (!authHeader?.startsWith("Bearer ")) return NextResponse.json({ error: "Please log in again." }, { status: 401 });
     const token = authHeader.slice("Bearer ".length);
+    const supabase = createServerClient();
+    if (!supabase) return NextResponse.json({ error: "Supabase server configuration is missing." }, { status: 500 });
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     if (authError || !user) return NextResponse.json({ error: "Please log in again." }, { status: 401 });
 

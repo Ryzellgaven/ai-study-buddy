@@ -60,18 +60,29 @@ create or replace function public.is_admin() returns boolean language sql securi
   select exists (select 1 from public.user_roles where user_id = auth.uid() and role = 'administrator');
 $$;
 
+drop policy if exists "Users read own profile" on public.profiles;
 create policy "Users read own profile" on public.profiles for select using (id = auth.uid() or public.is_admin());
 drop policy if exists "Users insert own profile" on public.profiles;
 create policy "Users insert own profile" on public.profiles for insert with check (id = auth.uid());
+drop policy if exists "Users update own profile" on public.profiles;
 create policy "Users update own profile" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
+drop policy if exists "Own documents" on public.documents;
 create policy "Own documents" on public.documents for all using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid());
+drop policy if exists "Own summaries" on public.summaries;
 create policy "Own summaries" on public.summaries for all using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid());
+drop policy if exists "Own quizzes" on public.quizzes;
 create policy "Own quizzes" on public.quizzes for all using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid());
+drop policy if exists "Own attempts" on public.quiz_attempts;
 create policy "Own attempts" on public.quiz_attempts for all using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid());
+drop policy if exists "Own flashcards" on public.flashcards;
 create policy "Own flashcards" on public.flashcards for all using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid());
+drop policy if exists "Own conversations" on public.chat_conversations;
 create policy "Own conversations" on public.chat_conversations for all using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid());
+drop policy if exists "Own plans" on public.study_plans;
 create policy "Own plans" on public.study_plans for all using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid());
+drop policy if exists "Own tasks" on public.study_tasks;
 create policy "Own tasks" on public.study_tasks for all using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid());
+drop policy if exists "Own bookmarks" on public.bookmarks;
 create policy "Own bookmarks" on public.bookmarks for all using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid());
 
 create or replace function public.handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
@@ -136,6 +147,24 @@ create policy "Public avatars are readable"
 on storage.objects for select
 to public
 using (bucket_id = 'avatars');
+
+drop policy if exists "Users upload their own documents" on storage.objects;
+create policy "Users upload their own documents"
+on storage.objects for insert
+to authenticated
+with check (bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "Users read their own documents" on storage.objects;
+create policy "Users read their own documents"
+on storage.objects for select
+to authenticated
+using (bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "Users delete their own documents" on storage.objects;
+create policy "Users delete their own documents"
+on storage.objects for delete
+to authenticated
+using (bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text);
 
 create or replace function public.resolve_login_email(lookup_username text)
 returns text
